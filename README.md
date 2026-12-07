@@ -4,7 +4,7 @@
 
 **All You Need is ConnectU**
 
-目前支持 SRun + CAS、SRun 本地认证（challenge + xEncode）和 Dr.COM `legacy`/`eportal`/`v1`。
+目前支持 SRun + CAS、SRun 本地认证（challenge + xEncode）和 Dr.COM `legacy`/`eportal`/`v1`。锐捷 ePortal 的四川大学江安校区适配正在验证。
 
 ## 演示视频 / Demo Video
 
@@ -40,6 +40,11 @@ schools/<SCHOOL>.toml
 ```
 
 ## 快速上手
+
+四川大学江安校区用户连接校园网后可运行 `python ConnectU.py --school scu`。
+如果门户显示本机已在线，脚本直接报告状态。需要登录时，按提示粘贴本机当前登录页的完整地址，
+选择与网页相同的服务，再输入校园网密码。该地址仅在本次认证中使用。协议参考
+[川大校园网客户端](https://github.com/LFWQSP2641/scu_net_auto_login)。
 
 不带任何参数运行时，会列出已有学校并让用户按数字选择：
 
