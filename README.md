@@ -4,6 +4,8 @@
 
 **All You Need is ConnectU**
 
+[![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
+
 目前支持 SRun + CAS、SRun 本地认证（challenge + xEncode）、Dr.COM `legacy`/`eportal`/`v1` 和锐捷 ePortal。
 
 ## 演示视频 / Demo Video
@@ -184,5 +186,12 @@ Dr.COM 当前支持 JSONP 账号密码登录（`legacy`/`eportal`）、v1 JSON �
 
 - Python 3.x
 
-
 脚本不会绕过验证码或多因子认证，也不会保存用户密码。
+
+## 许可证 / License
+
+本项目采用 [GNU General Public License v2.0 only](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) 发布。
+
+SPDX-License-Identifier: `GPL-2.0-only`
+
+完整许可证条款见 [LICENSE](LICENSE)。
