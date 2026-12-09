@@ -189,33 +189,18 @@ Dr.COM 当前支持 JSONP 账号密码登录（`legacy`/`eportal`）、v1 JSON �
 登录（`/api/portal/v1/login` + `/api/portal/v1/getinfo`）、在线状态查询和
 可选 Base64 密码。需要学校额外密钥的 MD5 challenge 变体尚未包含。
 
-### 架构 / Architecture
+### 架构与项目范围 / Scope
 
-`ConnectU.py` 统一保留 CLI、配置加载、HTTP 会话、连通性检测和驱动调度。
-门户协议分别放在：
+ConnectU 主项目只维护 **HTTP/HTTPS 网页门户认证**，目标是轻量、无需额外权限，并尽量保持跨平台。
 
-```text
-drivers/srun/driver.py       # SRun + CAS / SRun 本地
-drivers/drcom/driver.py      # Dr.COM
-drivers/ruijie/driver.py     # 锐捷 ePortal Web
-drivers/external/driver.py   # 外部程序支持边界
-```
+- `ConnectU.py`：命令行、配置加载、HTTP 会话、连通性检测和驱动调度
+- `drivers/`：SRun、Dr.COM、锐捷 ePortal 等协议实现
+- `schools/<ID>/config.toml`：每所学校自己的非敏感配置
 
-所有学校配置使用 `requires_external` 明确是否依赖项目的二级外部程序。
-普通 HTTP 门户写 `false`。需要 mentohust、wpa_supplicant 等外部程序的学校
-写 `true`，并在 `[external]` 中声明程序、协议和参数：
-
-```toml
-portal_driver = "external"
-requires_external = true
-
-[external]
-program = "mentohust"
-protocol = "ruijie-l2"
-arguments = ["--auth", "ruijie"]
-```
-
-当前版本只负责构造并传递外部程序请求，不包含 mentohust 等二级执行器。
+有线二层认证、原始网卡收发、mentohust、长期守护进程等能力需要额外权限，
+不属于主程序范围。这类学校可以维护独立 fork，并通过 `requires_external`
+和 `[external]` 对接外部支持程序；具体字段见 [ADD_SCHOOL.md](ADD_SCHOOL.md)。
+社区 fork 由各自维护者测试，不视为主项目正式支持。
 
 ## 依赖
 
