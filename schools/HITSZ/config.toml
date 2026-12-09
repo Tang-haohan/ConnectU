@@ -3,6 +3,7 @@ id = "hitsz"
 name = "哈尔滨工业大学（深圳）"
 portal_driver = "srun"
 identity_driver = "cas"
+requires_external = false
 portal_base = "https://net.hitsz.edu.cn"
 cas_base = "https://ids.hit.edu.cn/authserver"
 verified_at = "2026-12-07"

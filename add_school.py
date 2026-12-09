@@ -26,7 +26,7 @@ HELP_EPILOG = """\
   1. 自动探测 SRun + CAS 或 Dr.COM，也可手动选择；
   2. 输入学校 ID、名称和认证地址；
   3. 使用本人账号、密码和 MFA 实际测试登录；
-  4. 只有测试成功后才写入 schools/<id>.toml。
+  4. 只有测试成功后才写入 schools/<ID>/config.toml。
 
 凭据只保存在当前进程内存中，不会写入配置、状态文件或日志。
 """
@@ -707,15 +707,19 @@ def render_school_toml(
         f"name = {toml_value(profile['name'])}",
         f"portal_driver = {toml_value(profile['portal_driver'])}",
         f"identity_driver = {toml_value(profile['identity_driver'])}",
+        "requires_external = false",
         f"portal_base = {toml_value(profile['portal_base'])}",
-        f"verified_at = {toml_value(profile['verified_at'])}",
-        "verified = true",
     ]
     if profile["portal_driver"] == "srun" and profile["identity_driver"] == "cas":
-        lines.insert(
-            5,
+        lines.append(
             f"cas_base = {toml_value(profile['cas_base'])}",
         )
+    lines.extend(
+        [
+            f"verified_at = {toml_value(profile['verified_at'])}",
+            "verified = true",
+        ]
+    )
     if maintainer:
         lines.append(f"maintainer = {toml_value(maintainer)}")
 
@@ -893,9 +897,15 @@ def main() -> int:
     school_id = prompt("学校 ID（仅限小写字母、数字、-、_）").lower()
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", school_id):
         raise RuntimeError("学校 ID 格式不正确")
-    output_path = schools_dir / f"{school_id}.toml"
+    output_path = schools_dir / school_id.upper() / "config.toml"
+    legacy_path = schools_dir / f"{school_id.upper()}.toml"
+    if legacy_path.exists():
+        raise RuntimeError(
+            f"检测到旧版配置 {legacy_path}，请先移动到 "
+            f"{output_path}"
+        )
     if output_path.exists() and not prompt_yes_no(
-        f"{output_path.name} 已存在，是否覆盖",
+        f"{output_path} 已存在，是否覆盖",
         default=False,
     ):
         raise RuntimeError("用户取消覆盖")

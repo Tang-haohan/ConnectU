@@ -7,13 +7,16 @@
 - 门户：Dr.COM 旧式 `/drcom/login`
 - 门户：Dr.COM ePortal `/eportal/portal/login`
 - 门户：Dr.COM v1 JSON 接口 `/api/portal/v1/login`
+- 门户：锐捷 ePortal Web（RSA 加密密码）
+- 外部程序：mentohust、wpa_supplicant 等二级执行器边界
 - Dr.COM 本地账号密码与 JSONP / JSON 状态查询
 
-如果学校使用 Sangfor、OIDC、OAuth 或其他密码加密方式，应先修改核心适配器，不能只复制配置。
+如果学校使用 Sangfor、OIDC、OAuth 或其他密码加密方式，应在
+`drivers/<protocol>/driver.py` 中新增协议驱动，不能只复制配置。
 
 ## 工作流程
 
-1. 在 `schools/` 中创建 `<id>.toml`，或运行 `add_school.py` 自动探测。
+1. 在 `schools/<ID>/config.toml` 中创建配置，或运行 `add_school.py` 自动探测。
 2. 按下方模板填写非敏感配置。
 3. 校验 TOML：
 
@@ -40,6 +43,7 @@ id = "example"
 name = "示例大学"
 portal_driver = "srun"
 identity_driver = "cas"
+requires_external = false
 portal_base = "https://net.example.edu.cn"
 cas_base = "https://ids.example.edu.cn/authserver"
 verified_at = "2026-12-07"
@@ -116,6 +120,7 @@ id = "example-srun-local"
 name = "示例大学 SRun 本地认证"
 portal_driver = "srun"
 identity_driver = "local"
+requires_external = false
 portal_base = "https://auth4.example.edu.cn"
 verified = false
 maintainer = "@github-name"
@@ -148,6 +153,7 @@ id = "example-drcom"
 name = "示例大学 Dr.COM"
 portal_driver = "drcom"
 identity_driver = "local"
+requires_external = false
 portal_base = "http://10.20.30.40:801"
 verified_at = "2026-12-07"
 verified = false
@@ -190,6 +196,7 @@ id = "example-v1"
 name = "示例大学 Dr.COM v1"
 portal_driver = "drcom"
 identity_driver = "local"
+requires_external = false
 portal_base = "https://p.example.edu.cn"
 verified = false
 maintainer = "@github-name"
@@ -217,16 +224,75 @@ timeout_seconds = 3
 学校额外密钥的 MD5 challenge 变体。若门户返回 `en_md5=1`，应提交脱敏后的
 门户脚本和接口抓包，再扩展核心。
 
+### 外部程序支持模板
+
+二层认证或需要长期运行第三方客户端时，`ConnectU.py` 只负责收集学校、
+账号、CLI 选项和外部程序参数，再把请求交给二级执行器：
+
+```toml
+schema = 1
+id = "example-external"
+name = "示例大学有线认证"
+portal_driver = "external"
+identity_driver = "local"
+requires_external = true
+verified = false
+
+[external]
+program = "mentohust"
+protocol = "ruijie-l2"
+arguments = ["--auth", "ruijie"]
+
+[connectivity]
+enabled = true
+hosts = ["www.bing.com", "114.114.114.114", "223.5.5.5"]
+timeout_seconds = 3
+```
+
+当前仓库只定义请求结构和 `drivers/external/driver.py` 边界，不包含
+mentohust、wpa_supplicant 或其他外部程序的执行器。外部执行器不得把密码
+写入命令行参数、仓库配置或日志。
+
+## 协议驱动接口
+
+新增协议时在 `drivers/<protocol>/driver.py` 实现以下接口：
+
+| 接口 | 作用 |
+|---|---|
+| `validate(profile, label)` | 校验该协议所需的 TOML 字段 |
+| `describe(profile)` | 为 `--check-config` 输出认证方式摘要 |
+| `needs_username(profile, options)` | 当前模式是否需要账号 |
+| `supports_qr(profile, options)` | 是否支持 `--qr` |
+| `precheck(session, profile, options)` | 登录前在线检查，可返回已完成结果 |
+| `login(request)` | 执行认证并返回统一结果字典 |
+| `report_result(session, profile, result)` | 输出协议认证结果 |
+
+`ConnectU.py` 会构造 `DriverRequest`，包含：
+
+```text
+session   已初始化的 HTTP 会话
+profile   校验后的学校 TOML
+username  CLI 或终端收集到的账号
+options   二维码、MFA、ac_id 等非密码选项
+```
+
+驱动通过模块级 `bind_core(core)` 获取核心中的共享会话、网络和输出工具。
+密码、MFA 验证码和 Cookie 不应写入请求诊断信息或外部日志。
+
 ## 字段说明
 
 | 字段 | 说明 |
 |---|---|
 | `schema` | 配置格式版本，目前固定为 `1` |
-| `id` | 必须与文件名一致，只能使用小写字母、数字、`-`、`_` |
+| `id` | 必须与学校目录名一致（忽略大小写），只能使用小写字母、数字、`-`、`_` |
 | `name` | 学校或校园网显示名称 |
-| `portal_driver` | 支持 `srun`、`drcom` |
-| `identity_driver` | 支持 `cas`（配合 `srun`）、`local`（配合 `srun` 或 `drcom`） |
-| `portal_base` | SRun 门户根地址，不包含具体接口路径 |
+| `portal_driver` | 支持 `srun`、`drcom`、`ruijie`、`external` |
+| `identity_driver` | 支持 `cas`（配合 `srun`）或 `local` |
+| `requires_external` | 是否需要二级外部程序；普通 HTTP 门户写 `false` |
+| `external.program` | 仅外部驱动：需要调用的程序，例如 `mentohust` |
+| `external.protocol` | 仅外部驱动：协议类型，例如 `ruijie-l2` |
+| `external.arguments` | 仅外部驱动：额外字符串参数数组 |
+| `portal_base` | 学校门户根地址；纯外部程序配置可省略 |
 | `cas_base` | CAS 根路径，不包含 `/login` |
 | `verified_at` | 最后一次真实测试成功的日期 |
 | `verified` | 是否已经由用户实际测试成功 |
@@ -283,12 +349,12 @@ timeout_seconds = 3
 1. README.md
 2. ADD_SCHOOL.md
 3. ConnectU.py
-4. schools/hitsz.toml
+4. schools/HITSZ/config.toml
 
 你的任务：
 1. 确认该学校属于 SRun + CAS，还是 Dr.COM `legacy`/`eportal`/`v1`。
 2. 如果核心不支持该校的门户、认证或密码格式，停止修改配置，说明需要新增哪个适配器。
-3. 只创建或修改 schools/<ID>.toml，不修改其他学校配置。
+3. 只创建或修改 schools/<ID>/config.toml，不修改其他学校配置。
 4. 优先使用 add_school.py 的自动探测流程；你也可以从脱敏后的跳转 URL 推断
    portal_base、cas_base 和接口路径。
 5. 运行：

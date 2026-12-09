@@ -12,6 +12,7 @@ id = "cqu"
 name = "重庆大学"
 portal_driver = "drcom"
 identity_driver = "local"
+requires_external = false
 portal_base = "http://login.cqu.edu.cn"
 # Dr.COM 门户不使用 CAS，留空
 cas_base = ""

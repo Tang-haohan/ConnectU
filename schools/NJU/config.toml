@@ -3,6 +3,7 @@ id = "nju"
 name = "南京大学"
 portal_driver = "drcom"
 identity_driver = "local"
+requires_external = false
 portal_base = "https://p.nju.edu.cn"
 verified_at = "2026-12-07"
 verified = true

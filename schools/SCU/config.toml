@@ -3,6 +3,7 @@ id = "scu"
 name = "四川大学（江安校区）"
 portal_driver = "ruijie"
 identity_driver = "local"
+requires_external = false
 portal_base = "http://192.168.2.135"
 verified_at = "2026-12-08"
 verified = true

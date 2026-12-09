@@ -11,6 +11,7 @@ id = "thu"
 name = "清华大学"
 portal_driver = "srun"
 identity_driver = "local"
+requires_external = false
 portal_base = "https://auth4.tsinghua.edu.cn"
 verified = false
 

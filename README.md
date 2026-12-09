@@ -24,11 +24,11 @@
 
 | 高校 / University | 配置文件 / Config | 门户 / Portal | 登录能力 / Sign-in | 贡献者 / Contributor |
 |---|---|---|---|---|
-| 哈尔滨工业大学（深圳）<br>Harbin Institute of Technology, Shenzhen | `schools/HITSZ.toml` | SRun + CAS | 账号密码、多因子认证、学校 APP 扫码<br>Password, MFA, APP QR login | [@Tang-haohan](https://github.com/Tang-haohan)<br>项目维护与 HITSZ 适配<br>Maintainer and HITSZ support |
-| 重庆大学<br>Chongqing University | `schools/CQU.toml` | Dr.COM ePortal | 本地账号密码<br>Local account and password | [@za-embedded](https://github.com/za-embedded)<br>重庆大学适配<br>CQU support |
-| 南京大学<br>Nanjing University | `schools/NJU.toml` | Dr.COM v1 JSON | 本地账号密码<br>Local account and password | [@yangche114514](https://github.com/yangche114514)<br>南京大学适配<br>NJU support |
-| 四川大学（江安校区）<br>Sichuan University, Jiang'an Campus | `schools/SCU.toml` | 锐捷 ePortal | 本地账号密码、门户会话地址<br>Local password and portal session | [@OOOAAA-GIT](https://github.com/OOOAAA-GIT)<br>四川大学江安校区适配<br>SCU Jiang'an support |
-| 清华大学<br>Tsinghua University | `schools/THU.toml` | SRun 本地认证 | 本地账号密码<br>Local account and password | [@Keee7](https://github.com/Keee7)<br>清华大学适配<br>THU support |
+| 哈尔滨工业大学（深圳）<br>Harbin Institute of Technology, Shenzhen | `schools/HITSZ/config.toml` | SRun + CAS | 账号密码、多因子认证、学校 APP 扫码<br>Password, MFA, APP QR login | [@Tang-haohan](https://github.com/Tang-haohan)<br>项目维护与 HITSZ 适配<br>Maintainer and HITSZ support |
+| 重庆大学<br>Chongqing University | `schools/CQU/config.toml` | Dr.COM ePortal | 本地账号密码<br>Local account and password | [@za-embedded](https://github.com/za-embedded)<br>重庆大学适配<br>CQU support |
+| 南京大学<br>Nanjing University | `schools/NJU/config.toml` | Dr.COM v1 JSON | 本地账号密码<br>Local account and password | [@yangche114514](https://github.com/yangche114514)<br>南京大学适配<br>NJU support |
+| 四川大学（江安校区）<br>Sichuan University, Jiang'an Campus | `schools/SCU/config.toml` | 锐捷 ePortal | 本地账号密码、门户会话地址<br>Local password and portal session | [@OOOAAA-GIT](https://github.com/OOOAAA-GIT)<br>四川大学江安校区适配<br>SCU Jiang'an support |
+| 清华大学<br>Tsinghua University | `schools/THU/config.toml` | SRun 本地认证 | 本地账号密码<br>Local account and password | [@Keee7](https://github.com/Keee7)<br>清华大学适配<br>THU support |
 
 高校列表以 `schools/` 中现有配置为准，更多学校持续加入中。
 
@@ -39,7 +39,8 @@ The supported-university list is generated from the configurations in
 
 ```text
 ConnectU.py
-schools/<SCHOOL>.toml
+drivers/<PROTOCOL>/driver.py
+schools/<SCHOOL>/config.toml
 ```
 
 ## 快速上手
@@ -105,7 +106,7 @@ python3 add_school.py
 ```
 
 向导支持 SRun + CAS 和 Dr.COM `legacy`/`eportal`/`v1`，要求使用本人账号实际测试，测试成功后才写入
-`schools/<id>.toml`。密码和 MFA 只保存在当前进程内存中。
+`schools/<ID>/config.toml`。密码和 MFA 只保存在当前进程内存中。
 
 向导默认会尝试探测所有已支持的门户类型，并列出命中的候选；
 也可以在向导中手动选择门户。
@@ -149,21 +150,21 @@ python3 ConnectU.py --qr --qr-image ./login-qr.png
 
 ## 学校配置
 
-每所学校只使用一个 `schools/<id>.toml`。配置只描述门户、身份认证、
+每所学校只使用一个 `schools/<ID>/config.toml`。配置只描述门户、身份认证、
 字段名称和 MFA 类型，不包含账号、密码、Cookie 或二维码令牌。
 
 查看现有配置：
 
 ```text
-schools/CQU.toml
-schools/HITSZ.toml
-schools/NJU.toml
-schools/SCU.toml
-schools/THU.toml
+schools/CQU/config.toml
+schools/HITSZ/config.toml
+schools/NJU/config.toml
+schools/SCU/config.toml
+schools/THU/config.toml
 ```
 
 新增学校时复制模板，修改 `id`、域名、路径和认证参数，并将文件名
-改为 `<id>.toml`。当前核心实现支持：
+改为 `<ID>/config.toml`。当前核心实现支持：
 
 ```text
 portal_driver = "srun"
@@ -176,11 +177,45 @@ identity_driver = "local"
 portal_driver = "drcom"
 identity_driver = "local"
 drcom.variant = "legacy" | "eportal" | "v1"
+
+portal_driver = "ruijie"
+identity_driver = "local"
+
+portal_driver = "external"
+requires_external = true
 ```
 
 Dr.COM 当前支持 JSONP 账号密码登录（`legacy`/`eportal`）、v1 JSON 接口
 登录（`/api/portal/v1/login` + `/api/portal/v1/getinfo`）、在线状态查询和
 可选 Base64 密码。需要学校额外密钥的 MD5 challenge 变体尚未包含。
+
+### 架构 / Architecture
+
+`ConnectU.py` 统一保留 CLI、配置加载、HTTP 会话、连通性检测和驱动调度。
+门户协议分别放在：
+
+```text
+drivers/srun/driver.py       # SRun + CAS / SRun 本地
+drivers/drcom/driver.py      # Dr.COM
+drivers/ruijie/driver.py     # 锐捷 ePortal Web
+drivers/external/driver.py   # 外部程序支持边界
+```
+
+所有学校配置使用 `requires_external` 明确是否依赖项目的二级外部程序。
+普通 HTTP 门户写 `false`。需要 mentohust、wpa_supplicant 等外部程序的学校
+写 `true`，并在 `[external]` 中声明程序、协议和参数：
+
+```toml
+portal_driver = "external"
+requires_external = true
+
+[external]
+program = "mentohust"
+protocol = "ruijie-l2"
+arguments = ["--auth", "ruijie"]
+```
+
+当前版本只负责构造并传递外部程序请求，不包含 mentohust 等二级执行器。
 
 ## 依赖
 
